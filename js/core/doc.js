@@ -1,17 +1,18 @@
 // The one document state. All geometry is in millimetres.
 // Every change goes through here; the view redraws from it.
 
-import { MATERIALS, DEFAULT_MATERIAL } from '../resistance/materials.js';
+import { DEFAULT_RIGIDITY } from '../resistance/materials.js';
+import { DEFAULTS as RESISTANCE } from '../resistance/resistance.js';
 
-const STORAGE_KEY = 'hands-on-cad:doc';
+const STORAGE_KEY = 'hands-on-cad:doc:v2';
 const MAX_HISTORY = 200;
 
 function blankDoc() {
   return {
     units: 'mm',
-    name: 'untitled ring',
-    material: { ...MATERIALS[DEFAULT_MATERIAL] },
-    resistance: { on: true, k: 0.85, band: 1.0, gamma: 2 },
+    name: 'untitled',
+    material: { rigidity: DEFAULT_RIGIDITY },
+    resistance: { ...RESISTANCE },
     feedback: { cursor: true, sound: true, phone: false },
     objects: [],
     curves: [],

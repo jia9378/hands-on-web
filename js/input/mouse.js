@@ -27,6 +27,7 @@ export function attach(viewportEl, canvas, { onHover = () => {} } = {}) {
 
   canvas.addEventListener('pointermove', (e) => {
     if (gripping || bus.state.active !== SOURCE) return;
+    if (e.altKey) { setHover(null); return; } // Alt-drag always orbits
     const [x, y] = localXY(e);
     setHover(bus.pick(x, y, SOURCE));
   });
@@ -35,7 +36,7 @@ export function attach(viewportEl, canvas, { onHover = () => {} } = {}) {
 
   // Capture phase on the viewport so this runs before the orbit controls on the canvas.
   viewportEl.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || bus.state.active !== SOURCE || bus.state.grip) return;
+    if (e.button !== 0 || e.altKey || bus.state.active !== SOURCE || bus.state.grip) return;
     const [x, y] = localXY(e);
     const handle = bus.pick(x, y, SOURCE);
     if (!handle) return;

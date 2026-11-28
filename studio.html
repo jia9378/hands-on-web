@@ -23,13 +23,13 @@
   <div class="studio">
     <header class="topbar">
       <a class="name" href="index.html">Hands On CAD</a>
-      <input class="filename" id="filename" type="text" value="untitled ring" aria-label="File name" spellcheck="false">
+      <input class="filename" id="filename" type="text" value="untitled" aria-label="File name" spellcheck="false">
       <div class="spacer"></div>
       <div class="group" id="inputs">
         <span class="group-label">Input</span>
         <button data-input="mouse" aria-pressed="true">Mouse</button>
-        <button data-input="webcam" disabled title="Phase 4">Webcam</button>
-        <button data-input="phone" disabled title="Phase 5">Phone</button>
+        <button data-input="webcam" disabled title="Later">Webcam</button>
+        <button data-input="phone" disabled title="Later">Phone</button>
       </div>
       <div class="switch on" id="resistance-switch" role="switch" aria-checked="true" tabindex="0">
         <span>Resistance</span><span class="knob"></span><span class="state">On</span>
@@ -39,7 +39,7 @@
     <nav class="toolbar" id="toolbar"></nav>
 
     <main class="viewport" id="viewport">
-      <div class="vtether" id="vtether"></div>
+      <svg class="vspring" id="vspring" aria-hidden="true"></svg>
       <div class="vghost" id="vghost"></div>
       <div class="vcursor" id="vcursor"></div>
       <div class="hint" id="hint"></div>

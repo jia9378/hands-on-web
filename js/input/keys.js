@@ -1,9 +1,11 @@
 // Keyboard fallback, so every operation can be tested without a mouse lock,
 // a camera or a phone. Moves go through the same bus, so resistance applies.
 //
-//   ArrowUp / ArrowDown   extrude the selected object's top face by 0.1 mm
-//                         Shift = 1 mm, Alt = 0.01 mm
-//   Holding the key is one grip, so it is one undo step.
+//   ArrowUp / ArrowDown     stretch the selected object from its top face, 0.5 mm of hand travel
+//   ArrowLeft / ArrowRight  bend the selected object sideways at its top
+//                           Shift = 2 mm, Alt = 0.1 mm of hand travel
+//   Holding the key is one grip, so it is one undo step. Resistance still applies:
+//   the same key press moves a rigid material less than a soft one.
 //
 // Shortcuts (commands, not input) are passed in by the Studio.
 
@@ -13,10 +15,15 @@ const SOURCE = 'keys';
 const RELEASE_AFTER_MS = 250;
 
 function step(e) {
-  if (e.shiftKey) return 1;
-  if (e.altKey) return 0.01;
-  return 0.1;
+  if (e.shiftKey) return 2;
+  if (e.altKey) return 0.1;
+  return 0.5;
 }
+
+const ARROWS = {
+  ArrowUp: ['stretch', 1], ArrowDown: ['stretch', -1],
+  ArrowRight: ['bend', 1], ArrowLeft: ['bend', -1],
+};
 
 function typing(e) {
   const t = e.target;
@@ -25,6 +32,7 @@ function typing(e) {
 
 export function attach({ getHandle, commands = {} }) {
   let releaseTimer = null;
+  let kind = null;
 
   function releaseSoon() {
     clearTimeout(releaseTimer);
@@ -44,13 +52,15 @@ export function attach({ getHandle, commands = {} }) {
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); commands.save?.(); return; }
     if (mod) return;
 
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      const handle = getHandle();
+    if (ARROWS[e.key]) {
+      const [k, sign] = ARROWS[e.key];
+      const handle = getHandle(k);
       if (!handle) return;
       e.preventDefault();
       if (bus.state.grip && bus.state.source !== SOURCE) return; // the mouse has it
-      if (!bus.state.grip) bus.press(SOURCE, null, null, handle);
-      bus.moveAlong(SOURCE, (e.key === 'ArrowUp' ? 1 : -1) * step(e));
+      if (bus.state.grip && kind !== k) bus.release(SOURCE);
+      if (!bus.state.grip) { bus.press(SOURCE, null, null, handle); kind = k; }
+      bus.moveAlong(SOURCE, sign * step(e));
       releaseSoon();
       return;
     }
@@ -63,14 +73,15 @@ export function attach({ getHandle, commands = {} }) {
       '1': commands.cube,
       '2': commands.sphere,
       '3': commands.cylinder,
-      'e': commands.extrude,
+      's': commands.stretch,
+      'b': commands.bend,
       'f': commands.frame,
     }[e.key];
     if (shortcut) { e.preventDefault(); shortcut(); }
   });
 
   window.addEventListener('keyup', (e) => {
-    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && bus.state.source === SOURCE) {
+    if (ARROWS[e.key] && bus.state.source === SOURCE) {
       clearTimeout(releaseTimer);
       bus.release(SOURCE);
     }

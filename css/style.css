@@ -165,7 +165,8 @@ input[type="number"] { width: 72px; }
   transform: translate(-50%, -50%);
 }
 .vcursor {
-  width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--panel);
+  width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--panel);
+  transition: border-color .1s;
 }
 .vcursor::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
@@ -173,14 +174,15 @@ input[type="number"] { width: 72px; }
 }
 .vcursor.resisting { border-color: var(--red); }
 .vcursor.resisting::after { background: var(--red); }
-.vcursor.at-limit { border-width: 3px; }
+.vcursor.holding { border-width: 3px; }
 .vghost {
-  width: 10px; height: 10px; border: 1px dashed var(--rule); border-radius: 50%;
+  width: 10px; height: 10px; border: 1px dashed #8a8477; border-radius: 50%;
 }
-.vtether {
-  position: absolute; left: 0; top: 0; height: 0; border-top: 1px dashed var(--rule);
-  transform-origin: 0 0; pointer-events: none; display: none;
+.vspring {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: none;
+  overflow: visible;
 }
+.vspring path { fill: none; stroke-linejoin: round; }
 
 .inspector {
   grid-area: inspector;
@@ -216,6 +218,13 @@ input[type="number"] { width: 72px; }
 }
 .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--red); }
 .meter-scale { display: flex; justify-content: space-between; font-size: 11px; color: #8a8477; }
+
+.inspector .phase { font-size: 12px; margin-top: 6px; min-height: 16px; }
+.inspector .material-name { font-size: 24px; color: var(--ink); line-height: 1; }
+.inspector input.rigidity { width: 100%; margin: 8px 0 2px; accent-color: var(--ink); }
+.inspector .stops span { width: 25%; text-align: center; }
+.inspector .stops span:first-child { text-align: left; }
+.inspector .stops span:last-child { text-align: right; }
 
 .qr-placeholder {
   width: 96px; height: 96px; border: 1px dashed var(--rule);

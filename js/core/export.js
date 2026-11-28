@@ -2,12 +2,12 @@
 
 import * as THREE from 'three';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
-import { geometryFor } from './scene.js';
+import { buildGeometry } from './geometry.js';
 
 export function toSTL(d, { binary = true } = {}) {
   const root = new THREE.Group();
   for (const obj of d.objects) {
-    const mesh = new THREE.Mesh(geometryFor(obj));
+    const mesh = new THREE.Mesh(buildGeometry(obj));
     mesh.position.fromArray(obj.transform.position);
     mesh.rotation.fromArray(obj.transform.rotation);
     root.add(mesh);

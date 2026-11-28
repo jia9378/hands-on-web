@@ -14,18 +14,22 @@ Then open http://localhost:8642/studio.html. (Opening the file directly does not
 
 ## Studio controls
 
-- Drag the top face of a cylinder or cube to extrude. Drag empty space to orbit, right-drag to pan, scroll to zoom.
-- ↑ ↓ extrude the selected object by 0.1 mm (Shift 1 mm, Alt 0.01 mm).
-- 1 2 3 create cube, sphere, cylinder · R resistance on/off · F frame · Delete · ⌘Z / ⇧⌘Z.
+- **Stretch (S):** grab any face and pull it out or push it in. **Bend (B):** grab the side and push it sideways.
+- The **material** slider runs from malleable (clay) to rigid (metal) and changes how hard the form pushes back.
+- Drag empty space (or Alt-drag anywhere) to orbit, right-drag to pan, scroll to zoom.
+- Keys: ↑ ↓ stretch the top, ← → bend (Shift ×4, Alt ÷5) · 1 2 3 cube, sphere, cylinder · R resistance on/off · F frame · Delete · ⌘Z / ⇧⌘Z.
+
+How the mouse feel is designed, and why: [docs/mouse-feel.md](docs/mouse-feel.md).
 
 ## Build status
 
 - [x] Phase 1: skeleton (scene in mm, grid, orbit, create, undo, STL export)
-- [x] Phase 2: mouse + extrude + resistance (pointer lock, virtual cursor, on/off, meter, sound, keyboard fallback)
+- [x] Phase 2: mouse + resistance (pointer lock, virtual cursor, on/off, meter, sound, keyboard fallback)
+- [x] Mouse feel redesign: material-driven resistance, touch point and push direction, Stretch and Bend
 - [ ] Phase 3: scale, curve, boolean difference, material tint per face
 - [ ] Phase 4: webcam
 - [ ] Phase 5: phone
 - [ ] Phase 6: surface
 - [ ] Phase 7: test sessions and write-up
 
-Material limit values are examples, not a casting spec yet.
+Material values are starting points, to be tuned in testing.

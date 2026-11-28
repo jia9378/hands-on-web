@@ -8,11 +8,13 @@ const CREATE = [
 ];
 
 const EDIT = [
-  { id: 'extrude', label: 'Extrude', resists: true, ready: true, key: 'E' },
-  { id: 'scale', label: 'Scale', resists: true, phase: 3 },
-  { id: 'curve', label: 'Curve', resists: true, phase: 3 },
-  { id: 'boolean', label: 'Boolean diff.', resists: true, phase: 3 },
-  { id: 'surface', label: 'Surface', resists: false, phase: 6 },
+  { id: 'stretch', label: 'Stretch', resists: true, ready: true, key: 'S' },
+  { id: 'bend', label: 'Bend', resists: true, ready: true, key: 'B' },
+  { id: 'extrude', label: 'Extrude', resists: true, later: 'with curves' },
+  { id: 'scale', label: 'Scale', resists: true, later: 'later' },
+  { id: 'curve', label: 'Curve', resists: true, later: 'later' },
+  { id: 'boolean', label: 'Boolean diff.', resists: true, later: 'later' },
+  { id: 'surface', label: 'Surface', resists: false, later: 'later' },
 ];
 
 export function createToolbar(el, { onCreate, onTool }) {
@@ -34,8 +36,8 @@ export function createToolbar(el, { onCreate, onTool }) {
   for (const t of EDIT) {
     const right = t.ready
       ? (t.resists ? h('span', { className: 'dot', title: 'Pushes back' }) : '')
-      : h('span', { className: 'later', textContent: `ph ${t.phase}` });
-    const b = h('button', { title: t.ready ? `${t.label} (${t.key})` : `${t.label}: phase ${t.phase}` },
+      : h('span', { className: 'later', textContent: t.later === 'later' ? '' : '·' });
+    const b = h('button', { title: t.ready ? `${t.label} (${t.key})` : `${t.label}: coming ${t.later}` },
       h('span', { textContent: t.label }), right);
     b.disabled = !t.ready;
     b.setAttribute('aria-pressed', 'false');
