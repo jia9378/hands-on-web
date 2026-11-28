@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio — Hands On CAD</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Pinned library versions. Change them here only. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/build/index.module.js",
+      "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.19/build/index.module.js",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs",
+      "peerjs": "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/bundler.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="studio">
+    <header class="topbar">
+      <a class="name" href="index.html">Hands On CAD</a>
+      <input class="filename" id="filename" type="text" value="untitled ring" aria-label="File name" spellcheck="false">
+      <div class="spacer"></div>
+      <div class="group" id="inputs">
+        <span class="group-label">Input</span>
+        <button data-input="mouse" aria-pressed="true">Mouse</button>
+        <button data-input="webcam" disabled title="Phase 4">Webcam</button>
+        <button data-input="phone" disabled title="Phase 5">Phone</button>
+      </div>
+      <div class="switch on" id="resistance-switch" role="switch" aria-checked="true" tabindex="0">
+        <span>Resistance</span><span class="knob"></span><span class="state">On</span>
+      </div>
+    </header>
+
+    <nav class="toolbar" id="toolbar"></nav>
+
+    <main class="viewport" id="viewport">
+      <div class="vtether" id="vtether"></div>
+      <div class="vghost" id="vghost"></div>
+      <div class="vcursor" id="vcursor"></div>
+      <div class="hint" id="hint"></div>
+    </main>
+
+    <aside class="inspector" id="inspector"></aside>
+
+    <footer class="statusbar" id="statusbar"></footer>
+  </div>
+
+  <script type="module" src="js/studio.js"></script>
+</body>
+</html>
