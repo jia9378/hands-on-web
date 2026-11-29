@@ -35,8 +35,8 @@ export function move(source, dx, dy) {
   queue.push({ type: 'move', source, dx, dy });
 }
 
-export function moveAlong(source, along) {
-  queue.push({ type: 'move', source, along });
+export function moveAlong(source, along, kind) {
+  queue.push({ type: 'move', source, along, kind });
 }
 
 export function release(source) {

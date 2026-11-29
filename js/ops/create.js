@@ -12,6 +12,7 @@ export const DEFAULTS = {
 
 export function footprint(obj) {
   const p = obj.params;
+  if (obj.type === 'mesh') return obj.info?.radius || 15;
   if (obj.type === 'cube') return Math.max(p.w, p.d) / 2;
   return p.r;
 }
@@ -23,7 +24,7 @@ function freeX(objects, radius) {
   return maxX + 8 + radius;
 }
 
-export function create(type, params = {}) {
+export function create(type, params = {}, info = null) {
   let made = null;
   doc.change((d) => {
     const obj = {
@@ -33,6 +34,7 @@ export function create(type, params = {}) {
       transform: { position: [0, 0, 0], rotation: [0, 0, 0] },
       ops: [],
     };
+    if (info) obj.info = info;
     obj.transform.position[0] = freeX(d.objects, footprint(obj));
     d.objects.push(obj);
     d.selection = obj.id;

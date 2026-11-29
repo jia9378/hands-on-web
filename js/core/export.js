@@ -2,12 +2,12 @@
 
 import * as THREE from 'three';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
-import { buildGeometry } from './geometry.js';
+import { shape } from './geometry.js';
 
 export function toSTL(d, { binary = true } = {}) {
   const root = new THREE.Group();
   for (const obj of d.objects) {
-    const mesh = new THREE.Mesh(buildGeometry(obj));
+    const mesh = new THREE.Mesh(shape(obj));
     mesh.position.fromArray(obj.transform.position);
     mesh.rotation.fromArray(obj.transform.rotation);
     root.add(mesh);
@@ -15,7 +15,6 @@ export function toSTL(d, { binary = true } = {}) {
   root.rotation.x = Math.PI / 2; // y-up (screen) to z-up (slicer); units stay mm
   root.updateMatrixWorld(true);
   const out = new STLExporter().parse(root, { binary });
-  root.traverse((o) => o.geometry && o.geometry.dispose());
   return out;
 }
 

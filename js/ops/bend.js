@@ -1,88 +1,65 @@
-// Bend: push the object sideways where you touch it. It bends like a beam fixed
-// at its base (a cantilever), so the top swings furthest. Touching near the base
-// is harder, as with a real lever, and the further it is already bent the harder
-// it gets.
-//
-// The value is the sideways move of the touch point, [x, z] in mm. The op stores
-// the matching move of the free end (the tip).
-//
-// Only geometry and measurement live here. The Studio's frame loop passes moves in.
+// Bend: push the side of an object fixed at its base. A real cantilever: the moment grows
+// toward the base, each slice turns by moment / stiffness, and stiffness follows the
+// slice's area squared. So a thin neck is where it bends, the part above the touch stays
+// straight, and pushing low down is hard.
 
-import { buildGeometry, extentAlong, bendShape } from '../core/geometry.js';
+import { extentAlong, areaProfile, diagonal, sample } from '../core/geometry.js';
 
 export const NAME = 'Bend';
-export const RESISTS = true;
-const MAX_ANGLE = 1.3; // radians of tip deflection, to keep the shape sane
 
-/** The hand's move is 2D here: across the floor plane (x, z). */
-export const dims = 2;
-
-export function begin(obj, point) {
-  const g = buildGeometry(obj);
-  const ext = extentAlong(g, [0, 1, 0]);
-  g.dispose();
-  const L = Math.max(1e-3, ext.length);
-  const t0 = Math.min(1, Math.max(0, (point[1] - ext.min) / L));
-  const before = [0, 0];
-  for (const op of obj.ops || []) if (op.type === 'bend') { before[0] += op.tip[0]; before[1] += op.tip[1]; }
-  const op = { type: 'bend', y0: ext.min, L, tip: [0, 0] };
-  return { kind: 'bend', op, point, L, t0, f0: Math.max(0.06, bendShape(t0)), before, v: [0, 0] };
-}
-
-function total(st) {
-  return [st.before[0] + st.op.tip[0], st.before[1] + st.op.tip[1]];
-}
-
-export function strain(st) {
-  const [x, z] = total(st);
-  return Math.hypot(x, z) / st.L;
-}
-
-export function away(st, step) {
-  const [x, z] = total(st);
-  const tipStep = [step[0] / st.f0, step[1] / st.f0];
-  if (Math.hypot(x, z) < 1e-6) return true;
-  return x * tipStep[0] + z * tipStep[1] > 0;
-}
-
-/** Pushing near the fixed base needs more force: like a short lever. */
-export function lever(st) {
-  return Math.pow(1 / Math.max(0.15, st.t0), 1.2);
-}
-
-export function set(st, v) {
-  let tip = [v[0] / st.f0, v[1] / st.f0];
-  const len = Math.hypot(tip[0] + st.before[0], tip[1] + st.before[1]);
-  const max = MAX_ANGLE * st.L;
-  if (len > max) {
-    const k = max / len;
-    tip = [(tip[0] + st.before[0]) * k - st.before[0], (tip[1] + st.before[1]) * k - st.before[1]];
+/** Deflection profile (1 at the touch height) and the give there. */
+export function cantilever(area, t0, L) {
+  const n = area.length, dz = L / n;
+  let slope = 0, y = 0;
+  const out = [0];
+  let at = null;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const M = Math.max(0, t0 - t) * L;
+    slope += (M / (area[i] * area[i])) * dz;
+    y += slope * dz;
+    out.push(y);
   }
-  st.op.tip = tip;
-  st.v = [tip[0] * st.f0, tip[1] * st.f0];
-  return st.v;
+  at = Math.max(1e-12, sample(out, t0));
+  return { profile: out.map((v) => v / at), give: at };
 }
 
-export function value(st) { return st.v; }
-
-export function touchPoint(st) {
-  return [st.point[0] + st.op.tip[0] * st.f0, st.point[1], st.point[2] + st.op.tip[1] * st.f0];
+export function begin(obj, g, point) {
+  const ext = extentAlong(g, [0, 1, 0]);
+  const L = Math.max(1e-3, ext.length);
+  const t0 = Math.min(1, Math.max(0.06, (point[1] - ext.min) / L));
+  const area = areaProfile(g, [0, 1, 0], ext);
+  const { profile, give } = cantilever(area, t0, L);
+  const d = diagonal(g);
+  // 1 = the top of a solid cube of this size
+  const A = d * d / 3, side = d / Math.sqrt(3);
+  const ref = cantilever(new Array(area.length).fill(A), 1, side).give;
+  const before = [0, 0];
+  for (const o of obj.ops || []) if (o.type === 'bend') { before[0] += o.tip[0]; before[1] += o.tip[1]; }
+  return {
+    op: { type: 'bend', y0: ext.min, L, profile, tip: [0, 0] },
+    dir: null, point, L, t0, before, structure: Math.min(6, Math.pow(ref / give, 0.6)), x: 0,
+  };
 }
 
-export function forceDir(st, step) {
-  const l = Math.hypot(step[0], step[1]) || 1;
-  return [step[0] / l, 0, step[1] / l];
+export const aim = (st, dir) => { st.dir = dir; };
+const tot = (st) => [st.before[0] + st.op.tip[0], st.before[1] + st.op.tip[1]];
+export const strain = (st) => Math.hypot(...tot(st)) / st.L;
+export function away(st) {
+  const t = tot(st);
+  return Math.hypot(...t) < 1e-6 || t[0] * st.dir[0] + t[1] * st.dir[2] > 0;
+}
+
+export function set(st, x) {
+  st.x = Math.max(0, Math.min(1.3 * st.L, x));
+  st.op.tip = [st.dir[0] * st.x, st.dir[2] * st.x];
+  return st.x;
 }
 
 export function describe(st) {
-  const [x, z] = total(st);
-  const angle = (Math.atan2(Math.hypot(x, z), st.L) * 180) / Math.PI;
+  const m = Math.hypot(...tot(st));
   return {
-    op: NAME,
-    part: `${Math.round(st.t0 * 100)}% up from the base`,
-    value: angle.toFixed(1),
-    unit: '°',
-    sub: `top moved ${Math.hypot(x, z).toFixed(2)} mm · height ${st.L.toFixed(2)} mm`,
-    strain: strain(st),
+    op: NAME, part: `side, ${Math.round(st.t0 * 100)}% up`, value: ((Math.atan2(m, st.L * st.t0) * 180) / Math.PI).toFixed(1), unit: '°',
+    sub: `touch point moved ${st.x.toFixed(2)} mm, fixed at the base`,
   };
 }

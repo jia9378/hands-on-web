@@ -1,41 +1,27 @@
-// Resistance: how much of the hand's move reaches the form (the control/display gain).
+// Resistance R: how much force this material, at this place, needs before it gives.
 //
-//   gain = 1 / ((1 + k0 + kh · (|strain| / 0.5)²) · lever)        moving away from the made shape
-//   gain = 1 / ((1 + k0) · lever)                                 moving back toward it
-//   r    = 1 − gain                                               the one value every output reads
+//   R = base(rigidity) · stiffness · structure · (1 + hardening · kh · strain²)
 //
-// k0 and kh come from the material's rigidity (materials.js). strain is how far the
-// shape already is from how it was made, so the further you stretch or bend, the
-// harder it gets (strain hardening), and returning toward the made shape is easier,
-// as if the material wanted to go back. lever is > 1 when you push near a fixed end.
+// rigidity   the material slider (materials.js)
+// structure  measured on the object: thin sections and edges are low, thick ones high
+// strain     how far the shape is from how it was made; moving back toward it is easier
 //
-// Settings live in the document (doc.resistance), so they can be tuned without
-// touching any operation. With resistance off the gain is 1: plain CAD.
+// effort.js turns hand work into movement with R. Settings live in doc.resistance.
 
 import { props } from './materials.js';
 
 export const DEFAULTS = { on: true, strength: 1, hardening: 1 };
 
-const STRAIN_REF = 0.5;
-const MIN_GAIN = 0.02;
-
-/** The gain for one small step of a move. */
-export function gain({ strain = 0, away = true, rigidity = 0, lever = 1 }, settings = DEFAULTS) {
-  if (!settings.on) return 1;
+export function resist({ rigidity, structure = 1, strain = 0, away = true }, s = DEFAULTS) {
   const m = props(rigidity);
-  const k0 = m.k0 * settings.strength;
-  const kh = away ? m.kh * settings.hardening * Math.pow(Math.abs(strain) / STRAIN_REF, 2) : 0;
-  return Math.min(1, Math.max(MIN_GAIN, 1 / ((1 + k0 + kh) * Math.max(1, lever))));
+  const hard = away ? 1 + s.hardening * m.kh * strain * strain : 0.6;
+  return m.base * s.strength * Math.min(6, Math.max(0.03, structure)) * hard;
 }
 
-/** Resistance felt for a gain: 0 = free, 1 = the form barely moves. */
-export function fromGain(g) {
-  return Math.min(1, Math.max(0, 1 - g));
-}
+/** Support behind the touch (relative to size) as a structure factor; 1 is the middle of a solid cube's face. */
+export const fromSupport = (relative) => Math.pow(Math.max(0.01, relative) / 0.47, 1.7);
 
-/** Material behaviour, with resistance off switching every extra cue off too. */
-export function behaviour(rigidity, settings = DEFAULTS) {
+export function behaviour(rigidity, s = DEFAULTS) {
   const m = props(rigidity);
-  if (settings.on) return m;
-  return { ...m, yieldFrac: 0, springback: 0, dentAmp: 0 };
+  return s.on ? m : { ...m, springback: 0, dentAmp: 0 };
 }

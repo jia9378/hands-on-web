@@ -85,6 +85,28 @@ function grain(level, freq, decay) {
   src.stop(t + decay + 0.02);
 }
 
+/** A hammer blow. power 0..1. */
+export function strike(power) {
+  if (!ctx || !enabled) return;
+  grain(0.5 + power, mat.grainHz * 0.6, Math.max(0.05, mat.grainDecay * (1 + power)));
+  grain(0.3 + 0.5 * power, mat.grainHz * 1.7, mat.grainDecay);
+}
+
+/** A sharp edge under the finger. */
+export function catchEdge(amount) {
+  if (!ctx || !enabled) return;
+  grain(0.3 + 0.4 * amount, 2600, 0.025);
+}
+
+/** The finger sliding: thin walls ring higher and hollower than thick ones. */
+export function slide(speed, relThickness) {
+  if (!ctx || !enabled || speed < 0.02) return;
+  const t = ctx.currentTime;
+  if (t - lastGrain < 0.03) return;
+  lastGrain = t;
+  grain(Math.min(0.2, 0.06 + speed * 0.1), 240 + 900 * Math.max(0, 1 - relThickness * 2.5), 0.04);
+}
+
 /** A rigid material yields: a crack. */
 export function yieldCrack() {
   if (!ctx || !enabled) return;

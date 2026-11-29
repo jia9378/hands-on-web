@@ -34,6 +34,11 @@ export function attach(viewportEl, canvas, { onHover = () => {} } = {}) {
 
   canvas.addEventListener('pointerleave', () => { if (!gripping) setHover(null); });
 
+  function capture(id) {
+    if (!gripping) return;
+    try { canvas.setPointerCapture(id); } catch (err) { /* already released */ }
+  }
+
   // Capture phase on the viewport so this runs before the orbit controls on the canvas.
   viewportEl.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.altKey || bus.state.active !== SOURCE || bus.state.grip) return;
@@ -51,11 +56,11 @@ export function attach(viewportEl, canvas, { onHover = () => {} } = {}) {
         p.catch(() => {
           // Some browsers refuse unadjusted movement; try plain lock, then fall back to capture.
           const p2 = canvas.requestPointerLock();
-          if (p2 && p2.catch) p2.catch(() => canvas.setPointerCapture(e.pointerId));
+          if (p2 && p2.catch) p2.catch(() => capture(e.pointerId));
         });
       }
     } catch (err) {
-      canvas.setPointerCapture(e.pointerId);
+      capture(e.pointerId);
     }
   }, { capture: true });
 
@@ -77,6 +82,7 @@ export function attach(viewportEl, canvas, { onHover = () => {} } = {}) {
 
   document.addEventListener('pointerlockchange', () => {
     const now = document.pointerLockElement === canvas;
+    if (now && !gripping) document.exitPointerLock(); // granted after a very quick click
     if (locked && !now) end(); // Esc, or the browser took the lock away
     locked = now;
   });

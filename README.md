@@ -12,21 +12,23 @@ python3 -m http.server 8642
 
 Then open http://localhost:8642/studio.html. (Opening the file directly does not work: ES modules need a server.)
 
-## Studio controls
+## Studio
 
-- **Stretch (S):** grab any face and pull it out or push it in. **Bend (B):** grab the side and push it sideways.
-- The **material** slider runs from malleable (clay) to rigid (metal) and changes how hard the form pushes back.
-- Drag empty space (or Alt-drag anywhere) to orbit, right-drag to pan, scroll to zoom.
-- Keys: ↑ ↓ stretch the top, ← → bend (Shift ×4, Alt ÷5) · 1 2 3 cube, sphere, cylinder · R resistance on/off · F frame · Delete · ⌘Z / ⇧⌘Z.
+- **Upload** an STL or OBJ (button, or drop it on the model view). It stays in your browser.
+- **Touch (T)** reads a form. **Stretch (S)** and **Bend (B)** work it with the plain cursor or the pliers. **Hammer (H)** dents, **File (G)** chamfers an edge, **Drill (D)** cuts a hole (boolean difference): press, then turn in circles.
+- With a tool, the gap between tool and hand is the force. When the tether is taut, draw back and stroke again.
+- The material slider runs from malleable (clay) to rigid (metal).
+- Drag empty space (or Alt-drag) to orbit, right-drag to pan, scroll to zoom. Arrow keys work the current operation without the mouse. R resistance, F frame, Delete, ⌘Z / ⇧⌘Z.
 
-How the mouse feel is designed, and why: [docs/mouse-feel.md](docs/mouse-feel.md).
+How the feel works, and why: [docs/mouse-feel.md](docs/mouse-feel.md).
 
 ## Build status
 
 - [x] Phase 1: skeleton (scene in mm, grid, orbit, create, undo, STL export)
 - [x] Phase 2: mouse + resistance (pointer lock, virtual cursor, on/off, meter, sound, keyboard fallback)
 - [x] Mouse feel redesign: material-driven resistance, touch point and push direction, Stretch and Bend
-- [ ] Phase 3: scale, curve, boolean difference, material tint per face
+- [x] Touch, upload, effort, tethered tools, felt structure, drill (boolean difference)
+- [ ] Next: extrude and curve, fillet, scale
 - [ ] Phase 4: webcam
 - [ ] Phase 5: phone
 - [ ] Phase 6: surface

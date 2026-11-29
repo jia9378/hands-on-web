@@ -4,7 +4,8 @@
 import { DEFAULT_RIGIDITY } from '../resistance/materials.js';
 import { DEFAULTS as RESISTANCE } from '../resistance/resistance.js';
 
-const STORAGE_KEY = 'hands-on-cad:doc:v2';
+const STORAGE_KEY = 'hands-on-cad:doc:v3';
+const OLD_KEY = 'hands-on-cad:doc:v2'; // read once, never written
 const MAX_HISTORY = 200;
 
 function blankDoc() {
@@ -14,6 +15,9 @@ function blankDoc() {
     material: { rigidity: DEFAULT_RIGIDITY },
     resistance: { ...RESISTANCE },
     feedback: { cursor: true, sound: true, phone: false },
+    tool: 'cursor', // cursor, pliers, hammer, file, drill
+    op: 'touch',
+    drillRadius: 3,
     objects: [],
     curves: [],
     selection: null,
@@ -131,7 +135,7 @@ export function save() {
 
 export function load() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_KEY);
     if (!raw) return false;
     const saved = JSON.parse(raw);
     if (saved.units !== 'mm') return false;
@@ -145,7 +149,8 @@ export function load() {
 
 export function reset() {
   pushUndo(clone(modelOf(state)));
-  const keep = { name: state.name, material: state.material, resistance: state.resistance, feedback: state.feedback };
+  const { name, material, resistance, feedback, tool, op, drillRadius } = state;
+  const keep = { name, material, resistance, feedback, tool, op, drillRadius };
   state = { ...blankDoc(), ...keep };
   scheduleSave();
   emit('reset');

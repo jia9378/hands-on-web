@@ -1,35 +1,18 @@
-// Status bar: operation, value against limit, resistance, active input; Undo and Export STL.
-
-const fmt = (v, n = 2) => (Number.isFinite(v) ? v.toFixed(n) : '—');
-
+// Status bar: operation, value, force, material, input; undo, redo, export.
 export function createStatusbar(el, { onUndo, onRedo, onExport }) {
-  el.innerHTML = `
-    <span class="item">Op <b data-f="op">—</b></span>
-    <span class="item">Value <b data-f="value">—</b></span>
-    <span class="item">r <b data-f="r">0.00</b></span>
-    <span class="item">Material <b data-f="mat">—</b></span>
-    <span class="item">Input <b data-f="input">Mouse</b></span>
-    <span class="spacer"></span>
-    <span class="item muted" data-f="saved"></span>
-    <button data-f="undo">Undo</button>
-    <button data-f="redo">Redo</button>
-    <button data-f="export">Export STL</button>`;
-  const f = (name) => el.querySelector(`[data-f="${name}"]`);
-  f('undo').addEventListener('click', onUndo);
-  f('redo').addEventListener('click', onRedo);
-  f('export').addEventListener('click', onExport);
-
+  el.innerHTML = `${[['op', 'Op'], ['tool', 'Tool'], ['value', 'Value'], ['force', 'Force'], ['mat', 'Material'], ['input', 'Input']].map(([k, l]) => `<span class="item">${l} <b data-f="${k}"></b></span>`).join('')}
+    <span class="spacer"></span><span class="item muted" data-f="saved"></span>
+    <button data-f="undo">Undo</button><button data-f="redo">Redo</button><button data-f="export" class="primary">Export STL</button>`;
+  const f = (n) => el.querySelector(`[data-f="${n}"]`);
+  f('undo').addEventListener('click', onUndo); f('redo').addEventListener('click', onRedo); f('export').addEventListener('click', onExport);
   return {
-    update(d, live, { canUndo, canRedo }) {
-      f('op').textContent = live.op || '—';
-      f('value').textContent = live.value != null ? `${live.value} ${live.unit}` : '—';
-      f('mat').textContent = live.material || '—';
-      f('r').textContent = fmt(live.r || 0) + (d.resistance.on ? '' : ' (off)');
-      f('input').textContent = live.input || 'Mouse';
-      f('undo').disabled = !canUndo;
-      f('redo').disabled = !canRedo;
-      f('export').disabled = d.objects.length === 0;
+    update(d, v, { canUndo, canRedo }) {
+      f('op').textContent = v.op || '—'; f('tool').textContent = v.tool;
+      f('value').textContent = v.value != null ? `${v.value} ${v.unit}` : '—';
+      f('force').textContent = d.resistance.on ? (v.force || 0).toFixed(2) : 'off';
+      f('mat').textContent = v.material; f('input').textContent = v.input;
+      f('undo').disabled = !canUndo; f('redo').disabled = !canRedo; f('export').disabled = !d.objects.length;
     },
-    saved(text) { f('saved').textContent = text; },
+    saved(t) { f('saved').textContent = t; },
   };
 }

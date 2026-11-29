@@ -1,79 +1,67 @@
-// Virtual cursor: stays on the touch point of the material, so when the form
-// resists, the cursor (and the surface under it) falls behind the hand.
-// Three visual cues read the same force:
-//  - the cursor squashes in the direction you push (cursor-size pseudo-haptics),
-//  - a drawn spring joins the cursor to where your hand "is", stretching as tension builds,
-//  - the spring turns from rule-grey to red as the force rises.
+// What stands for the hand on screen.
+//  cursor mode: a ring on the touch point, nothing else. It still falls behind.
+//  tool mode:   the tool, tied by a tether to where the hand really is. The gap is the force,
+//               so the tether carries a scale in tenths and thickens to red as it tightens.
 
-const NS = 'http://www.w3.org/2000/svg';
-const COILS = 9;
+import { TOOL_ART } from './tools.js';
 
-export function createCursor({ cursorEl, ghostEl, springEl }) {
-  let visible = false;
-  const path = document.createElementNS(NS, 'path');
-  springEl.append(path);
+export function createCursor(svg) {
+  svg.innerHTML = `<g class="tether"><path class="t-line"/><path class="t-ticks"/><circle class="t-hand" r="6"/><path class="t-cross" d="M-10 0 H10 M0 -10 V10"/></g>
+    <g class="guide"><path class="g-line"/></g><g class="crank"><circle class="c-ring"/><path class="c-arm"/></g>
+    <g class="tool"></g><g class="finger"><circle r="9"/><circle r="1.6" class="dot"/></g><text class="t-force"></text>`;
+  const $ = (c) => svg.querySelector('.' + c);
+  const el = Object.fromEntries(['tether', 't-line', 't-ticks', 't-hand', 't-cross', 'guide', 'g-line', 'crank', 'c-ring', 'c-arm', 'tool', 'finger', 't-force'].map((k) => [k, $(k)]));
+  let art = '';
+  const vis = (e, on) => { e.style.display = on ? '' : 'none'; };
+  hide();
 
-  function place(el, x, y, extra = '') {
-    el.style.left = x + 'px';
-    el.style.top = y + 'px';
-    el.style.transform = `translate(-50%, -50%) ${extra}`;
-  }
-
-  function show(x, y) {
-    visible = true;
-    cursorEl.style.display = ghostEl.style.display = 'block';
-    springEl.style.display = 'block';
-    place(cursorEl, x, y);
-    place(ghostEl, x, y);
-    path.setAttribute('d', '');
-  }
-
-  function hide() {
-    visible = false;
-    cursorEl.style.display = ghostEl.style.display = springEl.style.display = 'none';
-    cursorEl.classList.remove('resisting', 'holding');
-  }
+  function hide() { svg.style.display = 'none'; }
 
   /**
-   * cursor, hand: screen points. force: 0..1. dir: screen direction of the push.
-   * holding: the material has not yielded yet.
+   * at: tool point. hand: where the hand is. force 0..1. tool: name or 'cursor'.
+   * dir: screen direction of the push (unit). lift: px the tool is lifted. squash: cursor press.
    */
-  function update({ cursor, hand, force = 0, dir = { x: 0, y: -1 }, holding = false, showSpring = true }) {
-    if (!visible) return;
-    const angle = Math.atan2(dir.y, dir.x);
-    const squash = 1 - 0.45 * force;
-    const widen = 1 + 0.3 * force;
-    place(cursorEl, cursor.x, cursor.y, `rotate(${angle}rad) scale(${squash}, ${widen})`);
-    cursorEl.classList.toggle('resisting', force > 0.05);
-    cursorEl.classList.toggle('holding', holding);
-    place(ghostEl, hand.x, hand.y);
+  function show({ at, hand, force = 0, tool = 'cursor', dir = { x: 0, y: 1 }, lift = 0, taut = false, guide = true, crank = null }) {
+    svg.style.display = '';
+    const tether = tool !== 'cursor' && hand;
+    const tip = { x: at.x - dir.x * lift, y: at.y - dir.y * lift };
+    vis(el.finger, tool === 'cursor'); vis(el.tool, tool !== 'cursor');
+    vis(el.tether, !!tether); vis(el['t-force'], !!tether); vis(el.crank, !!crank);
+    const cls = force > 0.05 ? (taut ? 'hot taut' : 'hot') : '';
+    svg.setAttribute('class', `hand ${cls}`);
 
-    const dx = hand.x - cursor.x, dy = hand.y - cursor.y;
-    const len = Math.hypot(dx, dy);
-    if (!showSpring || len < 4) {
-      path.setAttribute('d', '');
-      ghostEl.style.opacity = 0;
-      return;
+    const a = Math.atan2(dir.y, dir.x);
+    if (tool === 'cursor') {
+      el.finger.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(${a * 57.2958}) scale(${1 - 0.4 * force} ${1 + 0.25 * force})`);
+    } else {
+      if (art !== tool) { el.tool.innerHTML = TOOL_ART[tool]; art = tool; }
+      // pliers, hammer and drill point along the push; a file lies along its stroke
+      let turn = tool === 'file' ? a * 57.2958 : a * 57.2958 - 90;
+      if (tool === 'drill' && crank) turn = crank.turn;
+      const flip = tool === 'file' && Math.abs(turn) > 90 ? ' scale(1 -1)' : '';
+      el.tool.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(${turn})${flip}`);
     }
-    ghostEl.style.opacity = 1;
-    // A zigzag spring: the wire has a fixed length, so the coils flatten as it stretches.
-    const ux = dx / len, uy = dy / len, px = -uy, py = ux;
-    const wire = 150;
-    const seg = len / (COILS * 2);
-    const amp = Math.sqrt(Math.max(0, (wire / (COILS * 2)) ** 2 - seg ** 2)) + 0.6;
-    let d = `M ${cursor.x} ${cursor.y}`;
-    for (let i = 1; i < COILS * 2; i++) {
-      const s = (i / (COILS * 2)) * len;
-      const side = i % 2 ? 1 : -1;
-      d += ` L ${cursor.x + ux * s + px * amp * side} ${cursor.y + uy * s + py * amp * side}`;
+
+    vis(el.guide, guide && !crank);
+    el['g-line'].setAttribute('d', `M ${at.x - dir.x * 46} ${at.y - dir.y * 46} L ${at.x + dir.x * 170} ${at.y + dir.y * 170}`);
+
+    if (crank) {
+      el['c-ring'].setAttribute('cx', at.x); el['c-ring'].setAttribute('cy', at.y); el['c-ring'].setAttribute('r', 55);
+      el['c-arm'].setAttribute('d', `M ${at.x} ${at.y} L ${hand.x} ${hand.y}`);
     }
-    d += ` L ${hand.x} ${hand.y}`;
-    path.setAttribute('d', d);
-    const red = Math.min(1, force * 1.2);
-    path.setAttribute('stroke', red > 0.15 ? '#B71313' : '#CCC4B3');
-    path.setAttribute('stroke-opacity', String(0.35 + 0.65 * red));
-    path.setAttribute('stroke-width', String(1 + red));
+    if (tether) {
+      const dx = hand.x - tip.x, dy = hand.y - tip.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const gap = len;
+      el['t-line'].setAttribute('d', `M ${tip.x} ${tip.y} L ${hand.x} ${hand.y}`);
+      el['t-line'].setAttribute('stroke-width', 1.2 + 2.2 * force);
+      let t = '';
+      for (let s = 15; s < gap - 4; s += 15) { const w = s % 75 === 0 ? 7 : 4; t += `M ${tip.x + ux * s - uy * w} ${tip.y + uy * s + ux * w} L ${tip.x + ux * s + uy * w} ${tip.y + uy * s - ux * w} `; }
+      el['t-ticks'].setAttribute('d', t);
+      el['t-hand'].setAttribute('transform', `translate(${hand.x} ${hand.y})`);
+      el['t-cross'].setAttribute('transform', `translate(${hand.x} ${hand.y})`);
+      el['t-force'].setAttribute('x', hand.x + 16); el['t-force'].setAttribute('y', hand.y + 5);
+      el['t-force'].textContent = taut ? 'taut: draw back' : force > 0.02 ? `F ${force.toFixed(2)}` : '';
+    }
   }
-
-  return { show, hide, update, get visible() { return visible; } };
+  return { show, hide };
 }
