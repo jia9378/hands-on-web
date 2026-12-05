@@ -8,7 +8,8 @@
 //   { type: 'move',    source, dx, dy }         screen-space move in px
 //   { type: 'move',    source, along }          move already along the handle, in mm (keys)
 //   { type: 'release', source }                 grip ends
-//   { type: 'tilt',    source, beta, gamma }    phone tilt, later
+//   { type: 'orbit',   source, dx, dy }         turn the view (open palm, or a grip on empty space)
+//   { type: 'point',   source, x, y | null }    where a hand or phone is aiming, before it grips
 
 let queue = [];
 let picker = () => null;
@@ -46,8 +47,12 @@ export function release(source) {
   queue.push({ type: 'release', source });
 }
 
-export function tilt(source, beta, gamma) {
-  queue.push({ type: 'tilt', source, beta, gamma });
+export function orbit(source, dx, dy) {
+  queue.push({ type: 'orbit', source, dx, dy });
+}
+
+export function point(source, p) {
+  queue.push({ type: 'point', source, x: p ? p.x : null, y: p ? p.y : null });
 }
 
 /** Drain everything written since the last frame. */

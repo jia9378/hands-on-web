@@ -106,7 +106,8 @@ function cutterFor(op) {
     g.translate(0, (over - op.depth) / 2, 0);
   } else { // file: everything above a plane sunk `depth` under the touch point
     const H = op.size * 0.5;
-    g = new THREE.BoxGeometry(op.size * 1.3, H, op.size * 1.3, 12, 1, 12);
+    const w = op.w || op.size * 1.3; // older files have no width
+    g = new THREE.BoxGeometry(w, H, w, 12, 1, 12);
     g.translate(0, H / 2 - op.depth, 0);
   }
   g.applyQuaternion(q);

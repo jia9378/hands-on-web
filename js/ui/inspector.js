@@ -24,7 +24,8 @@ export function createInspector(el, on) {
       <input type="range" min="0" max="1" step="0.01" data-f="rigidity" class="rigidity" list="stops" aria-label="Material, malleable to rigid">
       <datalist id="stops">${STOPS.map((s) => `<option value="${s.at}">`).join('')}</datalist>
       <div class="scale"><span>malleable</span><span>rigid</span></div><div class="note" data-f="mat-note"></div></section>
-    <section data-f="drill"><h3>Drill</h3><div class="row"><label for="dr">Hole diameter</label><span><input id="dr" type="number" min="0.4" step="0.5" data-f="drillD"> mm</span></div></section>
+    <section data-f="tool"><h3 data-f="tool-name"></h3><div class="row"><label for="tsz" data-f="tool-label"></label><span><input id="tsz" type="number" min="0.4" max="200" step="0.5" data-f="toolSize"> mm</span></div>
+      <input type="range" min="0" max="1" step="0.001" data-f="toolSlide" aria-label="Tool size"><div class="note" data-f="tool-note"></div></section>
     <section data-f="params-section"><h3>Object</h3><div data-f="params"></div>
       <div class="note" data-f="info"></div>
       <div class="row"><span class="muted" data-f="ops"></span><button data-f="reset">Reset shape</button></div><button data-f="flip">Swap Y and Z up</button>
@@ -39,7 +40,17 @@ export function createInspector(el, on) {
   const f = (n) => el.querySelector(`[data-f="${n}"]`);
   const put = (n, t) => { const e = f(n); if (e.textContent !== t) e.textContent = t; };
   f('rigidity').addEventListener('input', (e) => on.rigidity(+e.target.value));
-  f('drillD').addEventListener('change', (e) => on.drill(+e.target.value / 2));
+  // One size field for whichever tool is in hand. The slider is logarithmic, 0.5 to 60 mm.
+  const SIZES = {
+    drill: ['Drill', 'Hole diameter', 'drillRadius', 2, 'Small bits go in fast; large ones need more turns.'],
+    dent: ['Hammer', 'Face diameter', 'hammerFace', 1, 'A small face dents deep and narrow; a large one spreads the blow.'],
+    file: ['File', 'Width', 'fileWidth', 1, 'A wide file cuts a longer flat but takes off less per stroke.'],
+  };
+  const toLog = (mm) => Math.log(mm / 0.5) / Math.log(120), fromLog = (t) => 0.5 * Math.pow(120, t);
+  let sizeKey = null;
+  const setSize = (mm) => { if (sizeKey && mm >= 0.4) on.size(SIZES[sizeKey][2], mm / SIZES[sizeKey][3]); };
+  f('toolSize').addEventListener('change', (e) => setSize(+e.target.value));
+  f('toolSlide').addEventListener('input', (e) => setSize(+fromLog(+e.target.value).toFixed(1)));
   for (const k of ['strength', 'hardening']) f(k).addEventListener('input', (e) => on.resistance(k, +e.target.value));
   for (const k of ['cursor', 'sound']) f('fb-' + k).addEventListener('change', (e) => on.feedback(k, e.target.checked));
   let cur = null, built = '';
@@ -72,8 +83,14 @@ export function createInspector(el, on) {
       put('tr-name', v.traceName); put('tr-info', v.traceInfo || '');
       f('tr').setAttribute('d', v.trace || '');
       put('force', fmt(v.force)); put('R', v.R != null ? `${fmt(v.R)}${v.R > 1 ? ' (strokes)' : ''}` : '—'); put('wall', v.wall != null ? `${fmt(v.wall)} mm` : '—');
-      f('drill').style.display = d.op === 'drill' ? '' : 'none';
-      if (document.activeElement !== f('drillD')) f('drillD').value = fmt(d.drillRadius * 2, 1);
+      sizeKey = SIZES[d.op] ? d.op : null;
+      f('tool').style.display = sizeKey ? '' : 'none';
+      if (sizeKey) {
+        const [name, label, key, k, note] = SIZES[sizeKey], mm = d[key] * k;
+        put('tool-name', name); put('tool-label', label); put('tool-note', note);
+        if (document.activeElement !== f('toolSize')) f('toolSize').value = fmt(mm, 1);
+        if (document.activeElement !== f('toolSlide')) f('toolSlide').value = toLog(mm);
+      }
       params(o);
       if (o) {
         for (const i of f('params').querySelectorAll('input')) if (document.activeElement !== i) i.value = +o.params[i.dataset.p].toFixed(3);

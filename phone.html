@@ -2,16 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1E2830">
   <title>Phone tool — Hands On CAD</title>
   <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  { "imports": { "peerjs": "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm" } }
+  </script>
 </head>
-<body>
-  <main class="page">
+<body class="phone">
+  <section id="connect" class="screen show">
+    <p class="name">Hands On CAD</p>
     <h1>Phone tool</h1>
-    <p>Pairing your phone with the Studio arrives in phase 5. For now, use the mouse or keyboard in the Studio on a laptop.</p>
-    <a class="cta" href="studio.html">Open Studio</a>
-  </main>
+    <p id="to">Connecting to the Studio on your laptop.</p>
+    <label class="code">Room <input id="room" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="handson-…"></label>
+    <button id="start" class="big">Start</button>
+    <p class="muted small">Start also asks to use motion, for tilt. On Android the phone vibrates as the part resists. An iPhone cannot vibrate from a web page, so it tints and sounds instead.</p>
+    <p id="error" class="error"></p>
+  </section>
+  <section id="tool" class="screen">
+    <header><span id="file">untitled</span><span id="op"></span></header>
+    <div id="pad" class="pad"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 25H100M0 50H100M0 75H100M25 0V100M50 0V100M75 0V100"/></svg><p>Drag to aim</p></div>
+    <div class="meter"><div id="fill"></div></div>
+    <footer>
+      <button id="grip" class="grip">Grip</button>
+      <label class="tilt"><input type="checkbox" id="tilt"> Tilt pushes</label>
+    </footer>
+  </section>
+  <section id="lost" class="screen">
+    <h1>Connection lost</h1>
+    <p>The Studio closed the room, or the network dropped.</p>
+    <button id="again" class="big">Reconnect</button>
+  </section>
   <script type="module" src="js/phone/phone.js"></script>
 </body>
 </html>

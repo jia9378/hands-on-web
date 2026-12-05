@@ -109,6 +109,51 @@ input[type="number"] { width: 72px; }
 .drop { position: absolute; inset: 22px; display: none; place-items: center; border: 2px dashed var(--chalk); color: var(--chalk); font: 500 26px var(--serif); background: rgba(30, 40, 48, .85); pointer-events: none; }
 .drop.show { display: grid; }
 
+.viewport .pointer { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; pointer-events: none; }
+.viewport .pointer::before { content: ''; position: absolute; left: -11px; top: -11px; width: 18px; height: 18px; border: 2px solid var(--chalk); border-radius: 50%; }
+.viewport .pointer::after { content: attr(data-label); position: absolute; left: 14px; top: -6px; font-size: 11px; color: var(--chalk); }
+.cam { position: absolute; right: 34px; top: 34px; width: 224px; margin: 0; border: 1px solid var(--chalk); background: #000; display: none; }
+.cam.show { display: block; }
+.cam video, .cam canvas { display: block; width: 100%; aspect-ratio: 4 / 3; transform: scaleX(-1); }
+.cam canvas { position: absolute; left: 0; top: 0; transform: none; }
+.cam figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; font-size: 11px; color: var(--chalk); background: var(--sheet); border-top: 1px solid var(--chalk); }
+.topbar .group button.waiting::after { content: ' …'; }
+.topbar .group button[data-input="phone"][aria-pressed="true"]::after { content: ' ●'; color: #2E9C5B; }
+.modal { position: absolute; inset: 0; display: none; place-items: center; background: rgba(30, 40, 48, .78); z-index: 5; }
+.modal.show { display: grid; }
+.dialog { width: min(640px, 92%); background: var(--panel); color: var(--ink); border: 2px solid var(--ink); padding: 18px 20px; }
+.dialog h2 { margin: 0 0 12px; font: 500 26px var(--serif); }
+.dialog .pair { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.dialog .qr svg { display: block; border: 1px solid var(--ink); }
+.dialog ol { margin: 0 0 10px; padding-left: 18px; line-height: 1.6; }
+.dialog .muted { word-break: break-all; font-size: 12px; }
+.dialog .status { font-weight: 500; } .dialog .status.connected { color: #1F7A45; } .dialog .status.no-server, .dialog .status.error { color: var(--red); }
+.dialog .warn { color: var(--red); font-size: 12px; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dialog .primary { background: var(--ink); color: var(--panel); }
+
+/* ---------- Phone tool ---------- */
+body.phone { --force: 0; height: 100dvh; margin: 0; overflow: hidden; background: var(--sheet); color: var(--chalk); font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.phone .screen { display: none; height: 100dvh; box-sizing: border-box; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); flex-direction: column; gap: 14px; }
+.phone .screen.show { display: flex; }
+.phone .name { margin: 0; font: 600 20px var(--serif); }
+.phone h1 { margin: 0; font: 500 38px var(--serif); color: #fff; }
+.phone .code input { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 18px; background: none; color: #fff; border: 1px solid var(--chalk); }
+.phone button.big { padding: 18px; font: 600 20px var(--sans); background: var(--chalk); color: var(--sheet); border: 0; }
+.phone .muted, .phone .small { color: #A9B5BD; font-size: 13px; }
+.phone .error { color: #FF8A7A; }
+#tool { padding-left: 12px; padding-right: 12px; gap: 10px; background: color-mix(in srgb, var(--sheet), #B71313 calc(var(--force) * 55%)); }
+body.flash #tool { background: #B71313; }
+#tool header { display: flex; justify-content: space-between; font-size: 14px; }
+.phone .pad { position: relative; flex: 1; border: 1px solid var(--chalk); }
+.phone .pad svg { position: absolute; inset: 0; width: 100%; height: 100%; } .phone .pad path { stroke: #394854; stroke-width: .4; vector-effect: non-scaling-stroke; fill: none; }
+.phone .pad p { position: absolute; inset: auto 0 12px; margin: 0; text-align: center; color: #A9B5BD; }
+.phone .meter { height: 12px; border: 1px solid var(--chalk); } .phone .meter div { height: 100%; width: 0; background: #FF5A45; }
+.phone footer { display: flex; align-items: center; gap: 14px; }
+.phone .grip { flex: 1; height: 96px; font: 600 24px var(--sans); color: var(--chalk); background: none; border: 2px solid var(--chalk); -webkit-touch-callout: none; }
+.phone .grip.on { background: #FF5A45; border-color: #FF5A45; color: #fff; }
+.phone .tilt { font-size: 14px; }
+
 .sheet text { font: 11px var(--sans); fill: var(--chalk); font-variant-numeric: tabular-nums; }
 .sheet path, .sheet rect { fill: none; stroke: var(--pencil); stroke-width: 1; }
 .sheet .heavy { stroke: var(--chalk); stroke-width: 1.5; }
@@ -134,6 +179,7 @@ svg.hand .finger .dot { fill: #FFFDF7; stroke: none; }
 svg.hand .t-hand { fill: var(--sheet); stroke-width: 1.4; }
 svg.hand .g-line, svg.hand .c-ring { stroke: #9AA7B0; stroke-width: 1; stroke-dasharray: 10 4 2 4; }
 svg.hand .c-arm { stroke-width: 2; }
+svg.hand .footprint { stroke: #9AA7B0; stroke-width: 1.2; stroke-dasharray: 4 3; }
 svg.hand text { font: 500 12px var(--sans); fill: #FFFDF7; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
 
 .inspector { grid-area: inspector; border-left: 2px solid var(--ink); background: var(--panel); overflow-y: auto; }

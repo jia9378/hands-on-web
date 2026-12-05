@@ -18,6 +18,8 @@ function blankDoc() {
     tool: 'cursor', // cursor, pliers, hammer, file, drill
     op: 'touch',
     drillRadius: 3,
+    hammerFace: 5, // mm, diameter of the hammer's face
+    fileWidth: 12, // mm, width of the file's cutting face
     objects: [],
     curves: [],
     selection: null,
@@ -149,8 +151,8 @@ export function load() {
 
 export function reset() {
   pushUndo(clone(modelOf(state)));
-  const { name, material, resistance, feedback, tool, op, drillRadius } = state;
-  const keep = { name, material, resistance, feedback, tool, op, drillRadius };
+  const { name, material, resistance, feedback, tool, op, drillRadius, hammerFace, fileWidth } = state;
+  const keep = { name, material, resistance, feedback, tool, op, drillRadius, hammerFace, fileWidth };
   state = { ...blankDoc(), ...keep };
   scheduleSave();
   emit('reset');

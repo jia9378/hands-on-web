@@ -28,6 +28,9 @@ import { createCursor } from './output/cursor.js';
 import * as sound from './output/sound.js';
 import * as tint from './output/tint.js';
 import * as phoneBuzz from './output/phone-buzz.js';
+import * as webcam from './input/webcam.js';
+import * as phoneHost from './input/phone-host.js';
+import { createPairing } from './ui/pairing.js';
 import { createToolbar, TOOLS, toolFor } from './ui/toolbar.js';
 import { createInspector } from './ui/inspector.js';
 import { createStatusbar } from './ui/statusbar.js';
@@ -114,7 +117,7 @@ function startGrip(ev) {
   const support = { ...m, structure: resistance.fromSupport(m.relative) };
   const p = hit.local.toArray(), n = normal.toArray();
   const st = d.op === 'touch' ? touch.begin({ ...hit, normal }, ev.x, ev.y)
-    : M.begin(obj, g0, p, n, { support, radius: d.drillRadius });
+    : M.begin(obj, g0, p, n, { support, radius: d.drillRadius, face: d.hammerFace, width: d.fileWidth });
   grip = {
     id: obj.id, M, op: d.op, tool: d.tool, st, g0, size, source: ev.source, support,
     at0: hit.point.clone(), at: { x: ev.x, y: ev.y }, stroke: new Stroke(), x: 0, sign: 0, seek: [0, 0],
@@ -173,7 +176,7 @@ function moveGrip(ev) {
     const [dx, dy] = ev.along != null ? [ev.kind[0] * ev.along, ev.kind[1] * ev.along] : [ev.dx, ev.dy];
     const bx = st.x, by = st.y, e0 = st.owed;
     touch.move(st, dx, dy, (x, y) => scene.pick(x, y, grip.id), scene.mmPerPx(st.hit.point), on);
-    if (st.owed > e0) sound.catchEdge(st.edge);
+    if (st.owed > e0) { sound.catchEdge(st.edge); phoneBuzz.pulse('edge', st.edge); }
     grip.at = { x: st.x, y: st.y };
     const n = st.hit.normal.clone();
     if (n.dot(scene.camera.position.clone().sub(st.hit.point)) < 0) n.negate();
@@ -201,7 +204,7 @@ function moveGrip(ev) {
     grip.x = M.set(st, grip.x + perTurn * dA / (2 * Math.PI));
     grip.turn += dA * 57.2958; st.turns += dA / (2 * Math.PI); grip.stroke.work += F * dA * 40;
     if (dA) sound.flow(before.inMaterial ? 0.1 : 0.01);
-    if (before.inMaterial && !drill.ahead(st).inMaterial) sound.strike(0.5); // through a wall
+    if (before.inMaterial && !drill.ahead(st).inMaterial) { sound.strike(0.5); phoneBuzz.pulse('through', 0.6); } // through a wall
     cutLive(); return;
   }
 
@@ -251,7 +254,7 @@ function moveGrip(ev) {
   grip.R = R;
   const hammer = grip.tool === 'hammer';
   const px = grip.stroke.move(du, () => R, { on, hammer: hammer ? 1.1 : 0, speed: grip.speed, stay: hammer ? 0.12 : 1 });
-  if (grip.stroke.impact) { sound.strike(grip.stroke.impact); grip.hit = 1; }
+  if (grip.stroke.impact) { sound.strike(grip.stroke.impact); phoneBuzz.pulse('strike', grip.stroke.impact); grip.hit = 1; }
   grip.force = on ? Math.max(tetherForce(grip.stroke.gap) * (hammer ? 0.35 : 1), grip.hit || 0) : 0;
   if (px) {
     const mm = (px / grip.pxmm) * (M === stretch ? grip.sign : 1);
@@ -349,7 +352,7 @@ const toolbar = createToolbar($('toolbar'), { onCreate: make, onUpload: bring, o
 const inspector = createInspector($('inspector'), {
   rigidity: (v) => doc.setting((d) => { d.material.rigidity = v; }, 'material'),
   resistance: (k, v) => doc.setting((d) => { d.resistance[k] = v; }, 'resistance'),
-  drill: (r) => { if (r > 0.1) doc.setting((d) => { d.drillRadius = r; }, 'drill'); },
+  size: (key, v) => { if (v > 0.1 && v < 500) doc.setting((d) => { d[key] = v; }, 'size'); },
   feedback: (k, on) => { doc.setting((d) => { d.feedback[k] = on; }, 'feedback'); if (k === 'sound') sound.setEnabled(on); },
   param: (id, k, v) => { create.setParam(id, k, v); scene.sync(doc.get()); scene.frame(id); },
   reset: (id) => create.resetShape(id),
@@ -358,6 +361,56 @@ const inspector = createInspector($('inspector'), {
 const statusbar = createStatusbar($('statusbar'), {
   onUndo: () => { if (!grip && !releasing) doc.undo(); }, onRedo: () => { if (!grip && !releasing) doc.redo(); }, onExport: () => stl.download(doc.get()),
 });
+// ---------- camera and phone ----------
+
+/** Pointers for inputs that aim before they grip (hand, phone). */
+const pointers = {
+  at: {}, last: null,
+  set(source, p) {
+    const el = $('ptr-' + source);
+    this.at[source] = p ? { x: p.x, y: p.y } : null;
+    if (p) this.last = source;
+    if (el) { el.style.display = p ? 'block' : 'none'; if (p) el.style.transform = `translate(${p.x}px, ${p.y}px)`; }
+  },
+  current() { return (this.last && this.at[this.last]) || null; },
+};
+
+/** Turn the view about its target: an open palm, or a grip on empty space. */
+function orbit(dx, dy) {
+  const c = scene.controls, off = scene.camera.position.clone().sub(c.target);
+  const s = new THREE.Spherical().setFromVector3(off);
+  s.theta -= dx * 0.008;
+  s.phi = Math.min(Math.PI - 0.05, Math.max(0.05, s.phi - dy * 0.008));
+  scene.camera.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(s));
+  scene.camera.lookAt(c.target);
+  c.update();
+}
+
+let cam = null;
+const camBtn = document.querySelector('[data-input="webcam"]');
+async function toggleWebcam() {
+  if (cam) { cam.stop(); cam = null; $('cam').classList.remove('show'); camBtn.setAttribute('aria-pressed', 'false'); return; }
+  $('cam').classList.add('show'); camBtn.setAttribute('aria-pressed', 'true');
+  try {
+    cam = await webcam.start({ video: $('cam-video'), overlay: $('cam-overlay'), viewport: viewportEl, onState: (t) => { $('cam-state').textContent = t; } });
+    toast('Pinch on the part to grip it. Pinch on empty space, or open your palm, to turn the view.');
+  } catch (e) {
+    cam = null; $('cam').classList.remove('show'); camBtn.setAttribute('aria-pressed', 'false');
+    toast(e.message || 'The camera could not start.');
+  }
+}
+camBtn.addEventListener('click', () => { camBtn.blur(); toggleWebcam(); });
+setInterval(() => { if (cam) $('cam-state').textContent = `${cam.stats.gesture} · ${cam.stats.fps} fps`; }, 250);
+
+const pairing = createPairing($('pairing'), viewportEl);
+const phoneBtn = document.querySelector('[data-input="phone"]');
+phoneBtn.addEventListener('click', () => { phoneBtn.blur(); pairing.open(); });
+phoneHost.onStatus((s) => {
+  phoneBtn.setAttribute('aria-pressed', String(s === 'connected'));
+  phoneBtn.classList.toggle('waiting', s === 'waiting' || s === 'opening');
+  if (s === 'connected') toast('Phone connected.');
+});
+
 const sw = $('resistance-switch');
 sw.addEventListener('click', () => setResistance(!doc.get().resistance.on));
 sw.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setResistance(!doc.get().resistance.on); } });
@@ -381,7 +434,7 @@ doc.subscribe((d, why) => {
 function readout() {
   const d = doc.get(), g = grip || releasing?.g, src = g || last;
   const v = { op: null, part: '', value: null, unit: '', sub: '', force: grip ? grip.force : 0, R: null, wall: null,
-    material: stopFor(d.material.rigidity).name, tool: TOOLS[d.tool].label, input: INPUTS[grip ? grip.source : bus.state.active] };
+    material: stopFor(d.material.rigidity).name, tool: TOOLS[d.tool].label, input: INPUTS[grip ? grip.source : pointers.last || 'mouse'] };
   if (src) { Object.assign(v, src.M.describe(src.st, d.resistance.on)); v.wall = src.support?.thickness ?? null; }
   else if (d.op) v.op = OPS[d.op].NAME;
   if (grip && grip.R) v.R = grip.R;
@@ -406,10 +459,13 @@ function step(now) {
   }
   const ms = Math.max(1, now - (step.t || now - 16)); step.t = now;
   for (const e of evs) {
+    if (e.type === 'point') { pointers.set(e.source, e.x == null ? null : e); continue; }
+    if (e.type === 'orbit') { orbit(e.dx, e.dy); continue; }
     if (e.type === 'press' && !grip) startGrip(e);
     else if (e.type === 'move' && grip && e.source === grip.source) { e.ms = ms; moveGrip(e); } else if (e.type === 'release' && grip && e.source === grip.source) endGrip();
   }
   if (releasing) stepRelease(now);
+  phoneHost.tick();
 
   const d = doc.get(), m = behaviour();
   sound.setMaterial(m);
@@ -442,9 +498,9 @@ function step(now) {
     cursor.show({ at: g.at, hand, force: show ? g.force : 0, tool, dir, lift: tool === 'hammer' || tool === 'cursor' || tool === 'pliers' ? (tool === 'hammer' ? lift : 0) : 0, taut: show && g.stroke.taut, guide: !!g.dir, crank: show ? crank : null });
     sound.update({ active: true, force: g.force * (g.M === touch ? 0.3 : 1) });
     tint.update(g.id, show && g.M !== touch ? g.force * 0.55 : 0);
-    phoneBuzz.update(g.force);
+    phoneBuzz.update(g.force, { op: OPS[g.op].NAME, grip: 1 });
     forces.push(g.force); forces.shift();
-  } else { sound.update({ active: false, force: 0 }); tint.update(null, 0); }
+  } else { sound.update({ active: false, force: 0 }); tint.update(null, 0); phoneBuzz.update(0, { op: OPS[d.op].NAME, grip: 0 }); }
 
   // 3. Draw.
   scene.sync(d);
@@ -464,7 +520,33 @@ function scene_local(g, pos) {
   return P.addScaledVector(g.M === stretch ? V(g.st.dir) : g.dir, g.x);
 }
 
-function frame(now) { step(now); requestAnimationFrame(frame); }
+/** Outline of the tool's face on the surface at a world point: a circle for the hammer and
+ *  drill, a square for the file, laid in the surface's own plane. */
+function footprintAt(point, normal, op, d) {
+  const r = op === 'drill' ? d.drillRadius : op === 'dent' ? d.hammerFace / 2 : op === 'file' ? d.fileWidth / 2 : 0;
+  if (!r) return null;
+  const n = normal.clone().normalize();
+  const u = new THREE.Vector3(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(), v = n.clone().cross(u);
+  const pts = [];
+  if (op === 'file') for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(scene.project(point.clone().addScaledVector(u, a * r).addScaledVector(v, b * r)));
+  else for (let i = 0; i < 40; i++) { const t = (i / 40) * Math.PI * 2; pts.push(scene.project(point.clone().addScaledVector(u, Math.cos(t) * r).addScaledVector(v, Math.sin(t) * r))); }
+  return pts;
+}
+
+let hoverAt = null;
+canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); hoverAt = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+canvas.addEventListener('pointerleave', () => { hoverAt = null; });
+
+function showFootprint() {
+  const d = doc.get();
+  if (!['dent', 'file', 'drill'].includes(d.op)) return cursor.footprint(null);
+  if (grip && grip.M !== touch) return cursor.footprint(footprintAt(grip.at0, V(grip.st.dir).negate(), d.op, d));
+  const at = grip ? null : hoverAt || pointers.current();
+  const hit = at && scene.pick(at.x, at.y);
+  cursor.footprint(hit ? footprintAt(hit.point, hit.normal, d.op, d) : null);
+}
+
+function frame(now) { step(now); showFootprint(); requestAnimationFrame(frame); }
 
 // ---------- boot ----------
 
@@ -480,5 +562,5 @@ scene.sync(doc.get());
 scene.frame();
 toolbar.set(doc.get().tool, doc.get().op); $('hint').textContent = HINTS[doc.get().op];
 
-window.handsOn = { doc, bus, scene, stl, step, bring, shape, setOp, setTool, get grip() { return grip; } };
+window.handsOn = { doc, bus, scene, stl, step, bring, shape, setOp, setTool, orbit, pointers, phoneHost, get grip() { return grip; }, get cam() { return cam; } };
 requestAnimationFrame(frame);
